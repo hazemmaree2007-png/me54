@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خزنة النور الملكية</title>
+    <style>
+        :root {
+            --glow-color: #ffd700; /* ذهبي ملكي سيبراني */
+            --bg-color: #060606;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        /* خلفية الانيميشن */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .main-container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            text-align: center;
+        }
+        /* شاشة القفل */
+        .vault-container {
+            transition: all 0.8s ease;
+        }
+        .vault-title {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+        .vault-input {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid var(--glow-color);
+            padding: 14px 25px;
+            color: #fff;
+            font-size: 1.2rem;
+            text-align: center;
+            border-radius: 50px;
+            outline: none;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.1);
+            transition: 0.3s;
+            width: 80%;
+            max-width: 350px;
+        }
+        .vault-input:focus {
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.3);
+            background: rgba(255, 255, 255, 0.07);
+        }
+        .vault-btn {
+            background: linear-gradient(45deg, var(--glow-color), #ffa500);
+            color: #000;
+            border: none;
+            padding: 14px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+            transition: 0.3s ease;
+        }
+        .vault-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 35px var(--glow-color);
+        }
+        /* شاشة الإهداء */
+        .secret-content {
+            display: none;
+            opacity: 0;
+            transition: opacity 1.5s ease;
+        }
+        .poem-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 215, 0, 0.1);
+            padding: 40px 30px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        .poem-line {
+            font-size: 1.8rem;
+            margin: 25px 0;
+            font-weight: bold;
+            line-height: 1.8;
+            min-height: 50px;
+        }
+        .highlight {
+            color: var(--glow-color);
+            text-shadow: 0 0 20px var(--glow-color);
+        }
+        .footer-msg {
+            font-size: 1.3rem;
+            margin-top: 40px;
+            color: #aaa;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- جزيئات الخلفية المتحركة -->
+    <canvas id="particleCanvas"></canvas>
+
+    <div class="main-container">
+        <!-- شاشة القفل -->
+        <div class="vault-container" id="lockScreen">
+            <h2 class="vault-title">أدخل مفتاح التشفير لفتح الخزنة الملكية</h2>
+            <input type="password" id="vaultKey" class="vault-input" placeholder="اكتب كلمة السر هنا...">
+            <br>
+            <button class="vault-btn" onclick="unlockVault()">فك التشفير 🔓</button>
+        </div>
+
+        <!-- شاشة الإهداء -->
+        <div class="secret-content" id="secretScreen">
+            <div class="poem-box">
+                <div class="poem-line" id="line1"></div>
+                <div class="poem-line" id="line2"></div>
+                <div class="footer-msg" id="finalMsg">كل عام وأنتِ بخير يا ملاك قلبي ❤️</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // إعداد خلفية الجزيئات المشعة المmatrix
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 1;
+                this.speedY = Math.random() * 1 + 0.5;
+                this.alpha = Math.random() * 0.5 + 0.2;
+            }
+            update() {
+                this.y -= this.speedY;
+                if (this.y < 0) {
+                    this.y = canvas.height;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.fillStyle = `rgba(255, 215, 0, ${this.alpha})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            for (let i = 0; i < 60; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        initParticles();
+        animateParticles();
+
+        // تأثير الكتابة التدريجية (Typewriter Effect)
+        function typeWriter(text, elementId, speed, callback) {
+            let i = 0;
+            const elem = document.getElementById(elementId);
+            elem.innerHTML = "";
+            function type() {
+                if (i < text.length) {
+                    // إذا وصلنا لاسم ملاك، نلونه بالذهبي
+                    if (text.substring(i, i + 5) === "مَلَاكِ") {
+                        elem.innerHTML += `<span class="highlight">مَلَاكِ</span>`;
+                        i += 5;
+                    } else {
+                        elem.innerHTML += text.charAt(i);
+                        i++;
+                    }
+                    setTimeout(type, speed);
+                } else if (callback) {
+                    callback();
+                }
+            }
+            type();
+        }
+
+        // دالة فتح الخزنة السرية
+        function unlockVault() {
+            const key = document.getElementById('vaultKey').value.trim();
+            
+            // كلمة السر هي: ملاك أو malak
+            if (key === 'ملاك' || key === 'malak' || key === 'الملاك') { 
+                document.getElementById('lockScreen').style.opacity = '0';
+                
+                setTimeout(() => {
+                    document.getElementById('lockScreen').style.display = 'none';
+                    const secret = document.getElementById('secretScreen');
+                    secret.style.display = 'block';
+                    
+                    setTimeout(() => {
+                        secret.style.opacity = '1';
+                        // بدء تأثير الكتابة للأبيات بالتوالي الفخم
+                        typeWriter("صِيغَتْ مِنَ النُّورِ أَمْ حُفَّتْ بِهَاءَ مَلَاكِ؟", "line1", 80, () => {
+                            setTimeout(() => {
+                                typeWriter("أَمْ أَنَّ حُسْنَ الدِّنْيَا بَعْضُ سَجَايَاكِ؟", "line2", 80, () => {
+                                    setTimeout(() => {
+                                        document.getElementById('finalMsg').style.opacity = '1';
+                                    }, 500);
+                                });
+                            }, 500);
+                        });
+                    }, 200);
+                }, 800);
+            } else {
+                alert('مفتاح فك التشفير غير صحيح! حاول مجدداً بنبض قلبك..');
+            }
+        }
+    </script>
+</body>
+</html>
